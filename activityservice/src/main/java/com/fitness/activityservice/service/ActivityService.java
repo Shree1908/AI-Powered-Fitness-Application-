@@ -1,0 +1,75 @@
+package com.fitness.activityservice.service;
+
+import com.fitness.activityservice.dto.ActivityRequest;
+import com.fitness.activityservice.dto.ActivityResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import com.fitness.activityservice.model.Activity;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import com.fitness.activityservice.repository.ActivityRepository;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.mongodb.core.MongoTemplate;
+
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class ActivityService {
+
+    private final ActivityRepository activityRepository;
+    private final MongoTemplate mongoTemplate;
+    private final UserValidationService userValidationService;
+
+    @Value("${spring.data.mongodb.uri:NOT_FOUND}")
+    private String mongoUri;
+
+
+    public ActivityResponse trackActivity(ActivityRequest request) {
+
+         Boolean isValidUser =  userValidationService.validateUser(request.getUserId());
+
+         if(!isValidUser){
+             throw new RuntimeException("Invalid user id" + request.getUserId());
+         }
+
+        System.out.println("Database = " + mongoTemplate.getDb().getName());
+        System.out.println("Collections = " + mongoTemplate.getCollectionNames());
+
+        Activity activity = Activity.builder()
+                .userId(request.getUserId())
+                .type(request.getType())
+                .duration(request.getDuration())
+                .caloriesBurned(request.getCaloriesBurned())
+                .startTime(request.getStartTime())
+                .additionalMetrics(request.getAdditionalMetrics())
+                .build();
+
+        Activity savedActivity = activityRepository.save(activity);
+
+        System.out.println("Saved ID = " + savedActivity.getId());
+        System.out.println("Total Documents = " + activityRepository.count());
+        System.out.println("Mongo URI = " + mongoUri);
+        System.out.println("Database = " + mongoTemplate.getDb().getName());
+
+        System.out.println(activityRepository.findAll());
+
+        return mapToResponse(savedActivity);
+    }
+
+    private ActivityResponse mapToResponse(Activity activity) {
+        ActivityResponse response = new ActivityResponse();
+        response.setId(activity.getId());
+        response.setUserId(activity.getUserId());
+        response.setType(activity.getType());
+        response.setDuration(activity.getDuration());
+        response.setCaloriesBurned(activity.getCaloriesBurned());
+        response.setStartTime(activity.getStartTime());
+        response.setAdditionalMetrics(activity.getAdditionalMetrics());
+        response.setCreatedAt(activity.getCreatedAt());
+        response.setUpdatedAt(activity.getUpdatedAt());
+        return response;
+    }
+
+}

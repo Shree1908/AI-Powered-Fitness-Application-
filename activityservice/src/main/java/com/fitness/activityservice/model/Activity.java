@@ -1,4 +1,4 @@
-package model;
+package com.fitness.activityservice.model;
 
 
 import org.springframework.data.mongodb.core.mapping.Document;
